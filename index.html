@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="Персональный gamified productivity tracker. Развивайся каждый день — программирование, спорт, чтение.">
+  <meta name="theme-color" content="#12131f">
+
+  <!-- iOS PWA -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="LifeTracker">
+
+  <title>LifeTracker — Personal Productivity Game</title>
+
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="manifest.json">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+
+  <!-- iOS Icons -->
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="css/index.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/screens.css">
+</head>
+<body>
+  <div id="app"></div>
+
+  <!-- Scripts (order matters: utils → store → xp → screens → app) -->
+  <script src="js/utils.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/xp.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/coding.js"></script>
+  <script src="js/fitness.js"></script>
+  <script src="js/reading.js"></script>
+  <script src="js/profile.js"></script>
+  <script src="js/analytics.js"></script>
+  <script src="js/app.js"></script>
+
+  <!-- Service Worker Registration -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+          .then((reg) => {
+            console.log('[SW] Registered:', reg.scope);
+
+            // Why: Detect updates and notify user.
+            // When a new SW is waiting, reload to activate it.
+            reg.addEventListener('updatefound', () => {
+              const newWorker = reg.installing;
+              if (newWorker) {
+                newWorker.addEventListener('statechange', () => {
+                  if (newWorker.state === 'activated' && navigator.serviceWorker.controller) {
+                    // New version activated, reload for fresh content
+                    if (typeof Utils !== 'undefined' && Utils.showToast) {
+                      Utils.showToast('🔄 Обновление установлено!', 'success', 3000);
+                    }
+                  }
+                });
+              }
+            });
+          })
+          .catch((err) => {
+            console.warn('[SW] Registration failed:', err);
+          });
+      });
+    }
+  </script>
+</body>
+</html>

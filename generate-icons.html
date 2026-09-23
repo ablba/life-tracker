@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>LifeTracker — Icon Generator</title>
+  <style>
+    body {
+      font-family: -apple-system, sans-serif;
+      background: #1a1a2e;
+      color: #eee;
+      padding: 40px;
+      text-align: center;
+    }
+    h1 { margin-bottom: 8px; }
+    p { color: #888; margin-bottom: 32px; }
+    .icons-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+      justify-content: center;
+      margin-bottom: 32px;
+    }
+    .icon-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .icon-item canvas {
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    }
+    .icon-item span {
+      font-size: 13px;
+      color: #aaa;
+    }
+    button {
+      background: linear-gradient(135deg, #7c3aed, #ec4899);
+      color: white;
+      border: none;
+      padding: 14px 32px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      margin: 8px;
+    }
+    button:hover { filter: brightness(1.1); }
+    .status { margin-top: 16px; color: #10b981; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <h1>⚡ LifeTracker Icon Generator</h1>
+  <p>Нажми кнопку чтобы сгенерировать и скачать все PNG иконки для PWA.</p>
+
+  <div class="icons-grid" id="preview"></div>
+
+  <button onclick="generateAll()">🎨 Сгенерировать и скачать все</button>
+  <button onclick="generateAll(true)">📂 Скачать по одной</button>
+
+  <div class="status" id="status"></div>
+
+  <script>
+    const SIZES = [
+      { name: 'icon-32',           size: 32,  maskable: false },
+      { name: 'apple-touch-icon',  size: 180, maskable: false },
+      { name: 'icon-192',          size: 192, maskable: false },
+      { name: 'icon-512',          size: 512, maskable: false },
+      { name: 'icon-maskable-192', size: 192, maskable: true },
+      { name: 'icon-maskable-512', size: 512, maskable: true },
+    ];
+
+    function drawIcon(ctx, size, maskable) {
+      const s = size;
+
+      // Background gradient
+      const grad = ctx.createLinearGradient(0, 0, s, s);
+      grad.addColorStop(0, '#7c3aed');
+      grad.addColorStop(1, '#ec4899');
+
+      if (maskable) {
+        // Maskable: fill entire square, no rounded corners.
+        // Why: Android adaptive icons handle masking themselves.
+        // Safe zone is inner 80%, so lightning bolt is drawn smaller.
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, s, s);
+      } else {
+        // Regular: rounded rect
+        const r = s * 0.1875; // ~96/512 ratio
+        ctx.beginPath();
+        ctx.moveTo(r, 0);
+        ctx.lineTo(s - r, 0);
+        ctx.quadraticCurveTo(s, 0, s, r);
+        ctx.lineTo(s, s - r);
+        ctx.quadraticCurveTo(s, s, s - r, s);
+        ctx.lineTo(r, s);
+        ctx.quadraticCurveTo(0, s, 0, s - r);
+        ctx.lineTo(0, r);
+        ctx.quadraticCurveTo(0, 0, r, 0);
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+      }
+
+      // Lightning bolt
+      const scale = s / 512;
+      // For maskable, scale down to 80% safe zone
+      const offset = maskable ? s * 0.1 : 0;
+      const boltScale = maskable ? scale * 0.8 : scale;
+
+      ctx.save();
+      if (maskable) {
+        ctx.translate(offset, offset);
+      }
+
+      // Glow effect
+      ctx.shadowColor = 'rgba(255, 255, 255, 0.5)';
+      ctx.shadowBlur = 12 * boltScale;
+
+      ctx.beginPath();
+      ctx.moveTo(290 * boltScale, 48 * boltScale);
+      ctx.lineTo(170 * boltScale, 240 * boltScale);
+      ctx.lineTo(248 * boltScale, 240 * boltScale);
+      ctx.lineTo(222 * boltScale, 464 * boltScale);
+      ctx.lineTo(342 * boltScale, 272 * boltScale);
+      ctx.lineTo(264 * boltScale, 272 * boltScale);
+      ctx.closePath();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function generateAll(individual = false) {
+      const preview = document.getElementById('preview');
+      const status = document.getElementById('status');
+      preview.innerHTML = '';
+
+      SIZES.forEach((item, i) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = item.size;
+        canvas.height = item.size;
+        const ctx = canvas.getContext('2d');
+
+        drawIcon(ctx, item.size, item.maskable);
+
+        // Preview (max 128px display)
+        const displaySize = Math.min(item.size, 128);
+        canvas.style.width = displaySize + 'px';
+        canvas.style.height = displaySize + 'px';
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'icon-item';
+        wrapper.appendChild(canvas);
+        wrapper.innerHTML += `<span>${item.name}.png (${item.size}×${item.size})</span>`;
+        preview.appendChild(wrapper);
+
+        // Download
+        if (individual) {
+          setTimeout(() => {
+            downloadCanvas(canvas, item.name + '.png');
+          }, i * 300);
+        }
+      });
+
+      if (!individual) {
+        // Download all at once
+        const canvases = preview.querySelectorAll('canvas');
+        canvases.forEach((canvas, i) => {
+          setTimeout(() => {
+            downloadCanvas(canvas, SIZES[i].name + '.png');
+          }, i * 200);
+        });
+      }
+
+      status.textContent = '✅ Иконки сгенерированы! Сохрани их в папку life-tracker/icons/';
+    }
+
+    function downloadCanvas(canvas, filename) {
+      const link = document.createElement('a');
+      link.download = filename;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+
+    // Auto-preview on load
+    window.addEventListener('DOMContentLoaded', () => {
+      const preview = document.getElementById('preview');
+      SIZES.forEach((item) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = item.size;
+        canvas.height = item.size;
+        const ctx = canvas.getContext('2d');
+        drawIcon(ctx, item.size, item.maskable);
+
+        const displaySize = Math.min(item.size, 128);
+        canvas.style.width = displaySize + 'px';
+        canvas.style.height = displaySize + 'px';
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'icon-item';
+        wrapper.appendChild(canvas);
+        wrapper.innerHTML += `<span>${item.name}.png (${item.size}×${item.size})</span>`;
+        preview.appendChild(wrapper);
+      });
+    });
+  </script>
+</body>
+</html>
