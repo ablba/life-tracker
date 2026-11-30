@@ -4,7 +4,7 @@
 // so offline = fully functional if assets are cached.
 // ═══════════════════════════════════════════
 
-const CACHE_VERSION = 'lifetracker-v1';
+const CACHE_VERSION = 'lifetracker-v2';
 
 // All static assets to pre-cache on install.
 // Why: Cache everything upfront so the app works
@@ -28,6 +28,7 @@ const STATIC_ASSETS = [
   './js/reading.js',
   './js/profile.js',
   './js/analytics.js',
+  './js/reminders.js',
   './js/app.js',
   // Icons
   './icons/icon.svg',
@@ -81,6 +82,21 @@ self.addEventListener('activate', (event) => {
         return self.clients.claim();
       })
   );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const target = new URL('./index.html#reminders', self.registration.scope).href;
+    const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of clients) {
+      if ('focus' in client) {
+        if (client.url !== target && 'navigate' in client) await client.navigate(target);
+        return client.focus();
+      }
+    }
+    return self.clients.openWindow(target);
+  })());
 });
 
 // ── Fetch: Cache-first for static, network-first for external ──

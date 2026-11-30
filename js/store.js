@@ -23,6 +23,14 @@ const Store = {
     localStorage.setItem(`lt_${key}`, JSON.stringify(value));
   },
 
+  getReminders() {
+    return this._get('reminders') || [];
+  },
+
+  saveReminders(reminders) {
+    this._set('reminders', reminders);
+  },
+
   // ══════════════════════════════════════
   // PROFILE
   // ══════════════════════════════════════

@@ -10,7 +10,8 @@ const App = {
     fitness: Fitness,
     reading: Reading,
     profile: Profile,
-    analytics: Analytics
+    analytics: Analytics,
+    reminders: Reminders
   },
 
   init() {
@@ -26,6 +27,7 @@ const App = {
     // Init current screen
     const screen = this._screens[this._currentScreen];
     if (screen.init) screen.init();
+    Reminders.startScheduler();
 
     // Listen for hash changes
     window.addEventListener('hashchange', () => {
@@ -103,6 +105,10 @@ const App = {
           <button class="nav-btn" data-screen="profile" onclick="App.navigate('profile')">
             <span class="nav-icon">👤</span>
             <span class="nav-label">Профиль</span>
+          </button>
+          <button class="nav-btn" data-screen="reminders" onclick="App.navigate('reminders')">
+            <span class="nav-icon">🔔</span>
+            <span class="nav-label">Напом.</span>
           </button>
         </nav>
       </header>
